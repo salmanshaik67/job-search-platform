@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum Workplace {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+enum Clearance {
+  NONE
+  SECRET
+  TOP_SECRET
+  TS_SCI
+}
+
+model Company {
+  id             String   @id @default(uuid())
+  name           String
+  domain         String   @unique
+  logoUrl        String?
+  careersPageUrl String
+  scrapeConfig   Json?    // Store selectors: { title: "h1", desc: ".content" }
+  createdAt      DateTime @default(now())
+  jobs           Job[]
+}
+
+model Job {
+  id                      String    @id @default(uuid())
+  companyId               String
+  company                 Company   @relation(fields: [companyId], references: [id])
+  title                   String
+  description             String
+  descriptionHtml         String?
+  location                String
+  applyUrl                String
+  salaryMin               Int?
+  salaryMax               Int?
+  currency                String    @default("USD")
+  jobType                 JobType   @default(FULL_TIME)
+  workplace               Workplace @default(ONSITE)
+  postedAt                DateTime
+  scrapedAt               DateTime  @default(now())
+  active                  Boolean   @default(true)
+  fingerprint             String    @unique
+  requiresVisaSponsorship Boolean   @default(false)
+  securityClearance       Clearance @default(NONE)
+  skills                  String[]
+  
+  @@index([companyId])
+  @@index([active])
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String?  // Optional for now (email-only auth)
+  role         String   @default("USER")
+  createdAt    DateTime @default(now())
+  alerts       Alert[]
+}
+
+enum AlertFrequency {
+  INSTANT
+  DAILY
+  WEEKLY
+}
+
+model Alert {
+  id                String     @id @default(uuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id])
+  keywords          String[]
+  location          String?
+  minSalary         Int?
+  visaRequired      Boolean?
+  clearanceRequired Clearance?
+  frequency         AlertFrequency @default(DAILY)
+  lastSentAt        DateTime?
+  createdAt         DateTime   @default(now())
+}
